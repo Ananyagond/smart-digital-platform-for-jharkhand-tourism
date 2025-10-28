@@ -22,7 +22,7 @@ const culturalContentSchema = new mongoose.Schema({
     type: String,
     trim: true
   },
-  language: {
+  languages: {
     type: String,
     default: 'Hindi'
   },

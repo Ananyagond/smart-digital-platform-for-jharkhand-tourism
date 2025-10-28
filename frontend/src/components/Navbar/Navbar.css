@@ -384,3 +384,11 @@
     border: 1px solid var(--border-color);
   }
 }
+
+.logout-link {  /* For top-level logout */
+  color: #dc3545 !important;  /* Red for visibility */
+  font-weight: bold;
+}
+.loading-navbar {  /* During auth load */
+  text-align: center; padding: 20px; background: #f8f9fa;
+}

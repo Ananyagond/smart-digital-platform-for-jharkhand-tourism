@@ -1,10 +1,10 @@
 import React, { useState } from 'react';
 import { Link, useNavigate, useLocation } from 'react-router-dom';
-import { useAuth } from '../../context/AuthContext';
+import { useAuth } from '../../context/AuthContext';  // Correct path (adjust if needed)
 import './Navbar.css';
 
 const Navbar = () => {
-  const { user, isAuthenticated, logout } = useAuth();
+  const { user, isAuthenticated, logout, loading } = useAuth();  // Added loading
   const navigate = useNavigate();
   const location = useLocation();
   const [mobileOpen, setMobileOpen] = useState(false);
@@ -12,7 +12,7 @@ const Navbar = () => {
 
   const handleLogout = () => {
     logout();
-    navigate('/');
+    navigate('/login');  // Changed: Redirect to login (instead of '/')
     setMobileOpen(false);
     setProfileOpen(false);
   };
@@ -20,6 +20,10 @@ const Navbar = () => {
   const isActive = (path) => {
     return location.pathname === path ? 'active' : '';
   };
+
+  if (loading) {
+    return <div className="loading-navbar">Loading...</div>;  // Optional: Show during auth init
+  }
 
   return (
     <nav className="navbar">
@@ -53,65 +57,79 @@ const Navbar = () => {
           </Link>
           
           {isAuthenticated ? (
-            <div className="nav-profile">
-              <button 
-                className="profile-trigger"
-                onClick={() => setProfileOpen(!profileOpen)}
+            <>
+              {/* New: Quick Logout Link (top-level, before dropdown) */}
+              <Link 
+                to="/login" 
+                className={`nav-link ${isActive('/login')}`}
+                onClick={handleLogout}  // Calls logout + redirect
               >
-                <div className="profile-avatar">
-                  {user?.name?.charAt(0).toUpperCase()}
-                </div>
-                <span className="profile-name">{user?.name}</span>
-                <span className="dropdown-arrow">▼</span>
-              </button>
+                Logout
+              </Link>
+              
+              {/* Existing Profile Dropdown */}
+              <div className="nav-profile">
+                <button 
+                  className="profile-trigger"
+                  onClick={() => setProfileOpen(!profileOpen)}
+                  disabled={loading}  // Prevent during loading
+                >
+                  <div className="profile-avatar">
+                    {user?.name?.charAt(0).toUpperCase()}
+                  </div>
+                  <span className="profile-name">{user?.name}</span>
+                  <span className="dropdown-arrow">▼</span>
+                </button>
 
-              {profileOpen && (
-                <div className="profile-dropdown">
-                  <div className="dropdown-header">
-                    <div className="dropdown-user-info">
-                      <div className="dropdown-avatar">
-                        {user?.name?.charAt(0).toUpperCase()}
-                      </div>
-                      <div>
-                        <div className="dropdown-name">{user?.name}</div>
-                        <div className="dropdown-email">{user?.email}</div>
+                {profileOpen && (
+                  <div className="profile-dropdown">
+                    <div className="dropdown-header">
+                      <div className="dropdown-user-info">
+                        <div className="dropdown-avatar">
+                          {user?.name?.charAt(0).toUpperCase()}
+                        </div>
+                        <div>
+                          <div className="dropdown-name">{user?.name}</div>
+                          <div className="dropdown-email">{user?.email}</div>
+                        </div>
                       </div>
                     </div>
+                    <div className="dropdown-divider"></div>
+                    <Link 
+                      to="/profile" 
+                      className="dropdown-item"
+                      onClick={() => {
+                        setProfileOpen(false);
+                        setMobileOpen(false);
+                      }}
+                    >
+                      <span className="dropdown-icon">👤</span>
+                      My Profile
+                    </Link>
+                    <Link 
+                      to="/profile?tab=bookings" 
+                      className="dropdown-item"
+                      onClick={() => {
+                        setProfileOpen(false);
+                        setMobileOpen(false);
+                      }}
+                    >
+                      <span className="dropdown-icon">📋</span>
+                      My Bookings
+                    </Link>
+                    <div className="dropdown-divider"></div>
+                    <button 
+                      className="dropdown-item logout-item"
+                      onClick={handleLogout}
+                      disabled={loading}
+                    >
+                      <span className="dropdown-icon">🚪</span>
+                      Logout
+                    </button>
                   </div>
-                  <div className="dropdown-divider"></div>
-                  <Link 
-                    to="/profile" 
-                    className="dropdown-item"
-                    onClick={() => {
-                      setProfileOpen(false);
-                      setMobileOpen(false);
-                    }}
-                  >
-                    <span className="dropdown-icon">👤</span>
-                    My Profile
-                  </Link>
-                  <Link 
-                    to="/profile?tab=bookings" 
-                    className="dropdown-item"
-                    onClick={() => {
-                      setProfileOpen(false);
-                      setMobileOpen(false);
-                    }}
-                  >
-                    <span className="dropdown-icon">📋</span>
-                    My Bookings
-                  </Link>
-                  <div className="dropdown-divider"></div>
-                  <button 
-                    className="dropdown-item logout-item"
-                    onClick={handleLogout}
-                  >
-                    <span className="dropdown-icon">🚪</span>
-                    Logout
-                  </button>
-                </div>
-              )}
-            </div>
+                )}
+              </div>
+            </>
           ) : (
             <div className="nav-auth">
               <Link 
@@ -136,6 +154,7 @@ const Navbar = () => {
           className="mobile-toggle" 
           onClick={() => setMobileOpen(!mobileOpen)}
           aria-label="Toggle menu"
+          disabled={loading}  // Prevent during loading
         >
           <span className={`hamburger ${mobileOpen ? 'active' : ''}`}>
             <span></span>

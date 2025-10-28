@@ -1,4 +1,5 @@
 import React, { createContext, useState, useEffect, useContext } from 'react';
+import { useNavigate } from 'react-router-dom';  // New: For redirects
 import api from '../services/api';
 
 const AuthContext = createContext();
@@ -15,6 +16,7 @@ export const AuthProvider = ({ children }) => {
   const [user, setUser] = useState(null);
   const [loading, setLoading] = useState(true);
   const [token, setToken] = useState(localStorage.getItem('token'));
+  const navigate = useNavigate();  // New: Centralized navigation
 
   useEffect(() => {
     if (token) {
@@ -30,7 +32,7 @@ export const AuthProvider = ({ children }) => {
       setUser(response.data.user);
     } catch (error) {
       console.error('Failed to fetch profile:', error);
-      logout();
+      logout();  // Auto-logout on invalid token
     } finally {
       setLoading(false);
     }
@@ -45,6 +47,7 @@ export const AuthProvider = ({ children }) => {
       setToken(newToken);
       setUser(userData);
       
+      navigate('/destinations');  // New: Auto-redirect after success
       return { success: true, message: 'Login successful' };
     } catch (error) {
       return { 
@@ -63,6 +66,7 @@ export const AuthProvider = ({ children }) => {
       setToken(newToken);
       setUser(newUser);
       
+      navigate('/destinations');  // New: Auto-redirect after success (or change to '/profile')
       return { success: true, message: 'Registration successful' };
     } catch (error) {
       return { 
@@ -76,6 +80,7 @@ export const AuthProvider = ({ children }) => {
     localStorage.removeItem('token');
     setToken(null);
     setUser(null);
+    navigate('/login');  // New: Redirect to login after logout
   };
 
   const updateProfile = async (profileData) => {

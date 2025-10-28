@@ -1,6 +1,6 @@
 import React from 'react';
 import { BrowserRouter as Router, Routes, Route } from 'react-router-dom';
-import { AuthProvider } from './context/AuthContext';
+import { AuthProvider } from './context/AuthContext';  // Your context
 
 // Components
 import Navbar from './components/Navbar/Navbar';
@@ -21,12 +21,24 @@ import './App.css';
 
 function App() {
   return (
-    <AuthProvider>
-      <Router>
+    <Router>  {/* Router wraps everything */}
+      <AuthProvider>  {/* AuthProvider now inside Router */}
         <div className="App">
+          <style>{`
+            .logout-link { /* For top-level logout */
+              color: #dc3545 !important; /* Red for visibility */
+              font-weight: bold;
+            }
+            .loading-navbar { /* During auth load */
+              text-align: center;
+              padding: 20px;
+              background: #f8f9fa;
+            }
+          `}</style>
+
           <Navbar />
           <main className="main-content">
-            <Routes>
+            <Routes>  {/* v6: Routes instead of Switch */}
               <Route path="/" element={<Home />} />
               <Route path="/destinations" element={<Destinations />} />
               <Route path="/destinations/:id" element={<DestinationDetail />} />
@@ -39,8 +51,8 @@ function App() {
           </main>
           <Footer />
         </div>
-      </Router>
-    </AuthProvider>
+      </AuthProvider>
+    </Router>
   );
 }
 
