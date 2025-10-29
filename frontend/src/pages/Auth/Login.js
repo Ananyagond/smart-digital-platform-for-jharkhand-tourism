@@ -52,6 +52,23 @@ const Login = () => {
     }
   };
 
+  // Social authentication handlers
+  const handleGoogleLogin = () => {
+    // For now, show alert - replace with actual OAuth flow
+    alert('Google OAuth integration coming soon! This will redirect to Google sign-in.');
+    
+    // When implementing, use something like:
+    // window.location.href = `${process.env.REACT_APP_API_URL}/auth/google`;
+  };
+
+  const handleFacebookLogin = () => {
+    // For now, show alert - replace with actual OAuth flow
+    alert('Facebook OAuth integration coming soon! This will redirect to Facebook sign-in.');
+    
+    // When implementing, use something like:
+    // window.location.href = `${process.env.REACT_APP_API_URL}/auth/facebook`;
+  };
+
   return (
     <div className="auth-page">
       <div className="auth-container">
@@ -114,7 +131,14 @@ const Login = () => {
 
           <div className="auth-toggle">
             <p>
-              Don't have an account? <button type="button" onClick={() => navigate('/register')} className="toggle-link">Sign up</button>
+              Don't have an account?{' '}
+              <button 
+                type="button" 
+                onClick={() => navigate('/register')} 
+                className="toggle-link"
+              >
+                Sign up
+              </button>
             </p>
           </div>
 
@@ -123,11 +147,19 @@ const Login = () => {
           </div>
 
           <div className="social-auth">
-            <button type="button" className="btn btn-outline social-btn">
+            <button 
+              type="button" 
+              className="btn btn-outline social-btn"
+              onClick={handleGoogleLogin}
+            >
               <span className="social-icon">🔗</span>
               Continue with Google
             </button>
-            <button type="button" className="btn btn-outline social-btn">
+            <button 
+              type="button" 
+              className="btn btn-outline social-btn"
+              onClick={handleFacebookLogin}
+            >
               <span className="social-icon">📘</span>
               Continue with Facebook
             </button>

@@ -1,98 +1,79 @@
-import React, { createContext, useState, useEffect, useContext } from 'react';
-import { useNavigate } from 'react-router-dom';  // New: For redirects
-import api from '../services/api';
+// AuthContext.js
+import React, { createContext, useState, useContext, useEffect } from 'react';
 
-const AuthContext = createContext();
-
-export const useAuth = () => {
-  const context = useContext(AuthContext);
-  if (!context) {
-    throw new Error('useAuth must be used within AuthProvider');
-  }
-  return context;
-};
+const AuthContext = createContext(null);
 
 export const AuthProvider = ({ children }) => {
   const [user, setUser] = useState(null);
+  const [token, setToken] = useState(null);
   const [loading, setLoading] = useState(true);
-  const [token, setToken] = useState(localStorage.getItem('token'));
-  const navigate = useNavigate();  // New: Centralized navigation
 
+  // Initialize auth state from localStorage on mount
   useEffect(() => {
-    if (token) {
-      fetchUserProfile();
-    } else {
-      setLoading(false);
-    }
-  }, [token]);
+    const initializeAuth = () => {
+      try {
+        const storedToken = localStorage.getItem('token');
+        const storedUser = localStorage.getItem('user');
 
-  const fetchUserProfile = async () => {
-    try {
-      const response = await api.get('/auth/profile');
-      setUser(response.data.user);
-    } catch (error) {
-      console.error('Failed to fetch profile:', error);
-      logout();  // Auto-logout on invalid token
-    } finally {
-      setLoading(false);
-    }
-  };
+        if (storedToken && storedUser) {
+          setToken(storedToken);
+          setUser(JSON.parse(storedUser));
+        }
+      } catch (error) {
+        console.error('Error initializing auth:', error);
+        // Clear corrupted data
+        localStorage.removeItem('token');
+        localStorage.removeItem('user');
+      } finally {
+        setLoading(false);
+      }
+    };
 
-  const login = async (email, password) => {
+    initializeAuth();
+  }, []);
+
+  // Login function
+  const login = (userData, authToken) => {
     try {
-      const response = await api.post('/auth/login', { email, password });
-      const { token: newToken, user: userData } = response.data;
-      
-      localStorage.setItem('token', newToken);
-      setToken(newToken);
       setUser(userData);
-      
-      navigate('/destinations');  // New: Auto-redirect after success
-      return { success: true, message: 'Login successful' };
+      setToken(authToken);
+      localStorage.setItem('token', authToken);
+      localStorage.setItem('user', JSON.stringify(userData));
+      console.log('User logged in:', userData.name || userData.email);
     } catch (error) {
-      return { 
-        success: false, 
-        message: error.response?.data?.message || 'Login failed' 
-      };
+      console.error('Error during login:', error);
     }
   };
 
-  const register = async (userData) => {
-    try {
-      const response = await api.post('/auth/register', userData);
-      const { token: newToken, user: newUser } = response.data;
-      
-      localStorage.setItem('token', newToken);
-      setToken(newToken);
-      setUser(newUser);
-      
-      navigate('/destinations');  // New: Auto-redirect after success (or change to '/profile')
-      return { success: true, message: 'Registration successful' };
-    } catch (error) {
-      return { 
-        success: false, 
-        message: error.response?.data?.message || 'Registration failed' 
-      };
-    }
-  };
-
+  // Logout function
   const logout = () => {
-    localStorage.removeItem('token');
-    setToken(null);
-    setUser(null);
-    navigate('/login');  // New: Redirect to login after logout
+    try {
+      // Clear state
+      setUser(null);
+      setToken(null);
+      
+      // Clear localStorage
+      localStorage.removeItem('token');
+      localStorage.removeItem('user');
+      
+      console.log('User logged out successfully');
+      
+      // Optional: Clear any other app-specific data
+      // localStorage.clear(); // Use this if you want to clear everything
+    } catch (error) {
+      console.error('Error during logout:', error);
+    }
   };
 
-  const updateProfile = async (profileData) => {
+  // Update user function (for profile updates)
+  const updateUser = (updatedUserData) => {
     try {
-      await api.put('/auth/profile', profileData);
-      await fetchUserProfile();
-      return { success: true, message: 'Profile updated successfully' };
+      const updatedUser = { ...user, ...updatedUserData };
+      setUser(updatedUser);
+      localStorage.setItem('user', JSON.stringify(updatedUser));
+      console.log('User updated:', updatedUser.name || updatedUser.email);
     } catch (error) {
-      return { 
-        success: false, 
-        message: error.response?.data?.message || 'Update failed' 
-      };
+      console.error('Error updating user:', error);
     }
   };
 
@@ -100,16 +81,40 @@ export const AuthProvider = ({ children }) => {
     user,
     token,
     loading,
+    isAuthenticated: !!token && !!user,
     login,
-    register,
     logout,
-    updateProfile,
-    isAuthenticated: !!user
+    updateUser
   };
+
+  // Show loading state while initializing
+  if (loading) {
+    return (
+      <div style={{ 
+        display: 'flex', 
+        justifyContent: 'center', 
+        alignItems: 'center', 
+        height: '100vh' 
+      }}>
+        <div className="spinner"></div>
+      </div>
+    );
+  }
 
   return (
     <AuthContext.Provider value={value}>
-      {!loading && children}
+      {children}
     </AuthContext.Provider>
   );
 };
+
+// Custom hook to use auth context
+export const useAuth = () => {
+  const context = useContext(AuthContext);
+  if (!context) {
+    throw new Error('useAuth must be used within an AuthProvider');
+  }
+  return context;
+};
+
+export default AuthContext;
